@@ -15,6 +15,8 @@ import { Cart } from 'src/modules/cart/entities/cart.entity';
 import { Order } from 'src/modules/orders/entities/order.entity';
 import { OrderItem } from 'src/modules/orders/entities/order-item.entity';
 import { ConfigModule } from '@nestjs/config';
+import { BrandsModule } from './modules/brands/brands.module';
+import { Brand } from 'src/modules/brands/entities/brand.entity';
 
 @Module({
   imports: [
@@ -28,7 +30,7 @@ import { ConfigModule } from '@nestjs/config';
       username: 'root',
       password: '123456',
       database: 'shop_phone',
-      entities: [User, Product, Category, Cart, Order, OrderItem],
+      entities: [User, Product, Category, Cart, Order, OrderItem, Brand],
       synchronize: true,
     }),
     UsersModule,
@@ -37,6 +39,7 @@ import { ConfigModule } from '@nestjs/config';
     CategoriesModule,
     CartModule,
     OrdersModule,
+    BrandsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

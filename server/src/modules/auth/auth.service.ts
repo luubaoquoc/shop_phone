@@ -6,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { User } from 'src/modules/users/entities/user.entity';
 import { JwtService } from '@nestjs/jwt';
+import { JwtPayload } from 'src/common/interfaces/jwt-payload.interface';
 
 @Injectable()
 export class AuthService {
@@ -17,7 +18,6 @@ export class AuthService {
 
   async register(dto: CreateUserDto) {
     const user = await this.usersService.create(dto);
-
     return user;
   }
 
@@ -69,26 +69,44 @@ export class AuthService {
     });
   }
 
-  async refreshToken(userId: number, refreshToken: string) {
-    const user = await this.usersService.findOne(userId);
+  async refreshToken(refreshToken: string) {
+    try {
+      const payload = await this.jwtService.verifyAsync<JwtPayload>(
+        refreshToken,
+        {
+          secret: process.env.JWT_REFRESH_SECRET,
+        },
+      );
 
-    if (!user || !user.refreshToken) {
+      const user = await this.usersService.findOne(payload.sub);
+
+      if (!user || !user.refreshToken) {
+        throw new UnauthorizedException();
+      }
+
+      const match = await bcrypt.compare(refreshToken, user.refreshToken);
+
+      if (!match) {
+        throw new UnauthorizedException();
+      }
+
+      const tokens = await this.generateTokens(user);
+
+      await this.updateRefreshToken(user.id, tokens.refreshToken);
+
+      return tokens;
+    } catch {
       throw new UnauthorizedException();
     }
-
-    const match = await bcrypt.compare(refreshToken, user.refreshToken);
-
-    if (!match) {
-      throw new UnauthorizedException();
-    }
-
-    const tokens = await this.generateTokens(user);
-
-    await this.updateRefreshToken(user.id, tokens.refreshToken);
-
-    return tokens;
   }
+
   async logout(userId: number) {
+    const user = await this.usersService.findOne(userId);
+    console.log('user', user);
+
+    if (!user) {
+      throw new UnauthorizedException();
+    }
     await this.usersService.update(userId, {
       refreshToken: '',
     });

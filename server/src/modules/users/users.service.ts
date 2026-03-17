@@ -37,7 +37,7 @@ export class UsersService {
     return this.usersRepository.find();
   }
 
-  async findOne(id: number): Promise<User | null> {
+  async findOne(id: number): Promise<User> {
     const user = await this.usersRepository.findOneBy({ id });
     if (!user) {
       throw new NotFoundException('User not found');
@@ -45,11 +45,18 @@ export class UsersService {
     return user;
   }
 
-  async findByEmail(email: string): Promise<User | null> {
-    return this.usersRepository.findOneBy({ email });
+  async findByEmail(email: string): Promise<User> {
+    if (!email) {
+      throw new BadRequestException('Email is required');
+    }
+    const user = await this.usersRepository.findOneBy({ email });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user;
   }
 
-  async update(id: number, user: Partial<CreateUserDto>): Promise<User | null> {
+  async update(id: number, user: Partial<CreateUserDto>): Promise<User> {
     const existingUser = await this.findOne(id);
     if (!existingUser) {
       throw new NotFoundException('User not found');
